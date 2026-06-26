@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Falcon Rush - Zigo's Adventure</title>
+    <link rel="stylesheet" href="./src/style.css" />
+    <script>
+      window.onerror = function(message, source, lineno, colno, error) {
+        document.body.innerHTML += '<div style="position:fixed; top:0; left:0; z-index:9999; background:red; color:white; padding:20px; width:100%; font-size:20px;">ERROR: ' + message + ' at ' + source + ':' + lineno + '</div>';
+      };
+    </script>
+  </head>
+  <body>
+    <div id="app">
+      <div id="ui-layer">
+        <div id="score-board">Score: <span id="score">0</span></div>
+        <div id="start-screen" class="screen">
+          <h1>Falcon Rush</h1>
+          <p>Hold Space or Click to Fly.</p>
+          <p>Release to descend.</p>
+          <p>Collect Leads & Sales, avoid Storms & Drones!</p>
+          <button id="start-btn">Start Game</button>
+        </div>
+        <div id="game-over-screen" class="screen hidden">
+          <h1>Game Over</h1>
+          <p>Final Score: <span id="final-score">0</span></p>
+          <button id="restart-btn">Try Again</button>
+        </div>
+      </div>
+      <canvas id="gameCanvas"></canvas>
+      <!-- Portrait mode blocker -->
+      <div id="rotate-screen">
+        <div class="rotate-content">
+          <span class="rotate-icon">📱↪️</span>
+          <h2>Rotate Your Device</h2>
+          <p>Falcon Rush is best played in landscape mode!</p>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
