@@ -20,10 +20,22 @@ export class Game {
         this.isGameOver = false;
         
         this.onGameOver = null;
+        this.onCollect = null;
 
-        // Cache for speed scaling
+        // Speed scaling
         this._speedScaleFactor = 0.01;
         this._scoreScaleFactor = 0.01;
+
+        // Speed boost state
+        this.boostActive = false;
+        this.boostTimer = 0;
+        this.boostDuration = 3000; // 3 seconds of boost
+        this.boostMultiplier = 1.8;
+    }
+
+    activateBoost() {
+        this.boostActive = true;
+        this.boostTimer = this.boostDuration;
     }
 
     update(deltaTime) {
@@ -32,10 +44,22 @@ export class Game {
         // Cap deltaTime to prevent huge jumps if tab loses focus
         if (deltaTime > 100) deltaTime = 16;
 
+        // Handle boost timer
+        if (this.boostActive) {
+            this.boostTimer -= deltaTime;
+            if (this.boostTimer <= 0) {
+                this.boostActive = false;
+                this.boostTimer = 0;
+            }
+        }
+
         // Increase game speed over time
-        this.gameSpeed = this.baseSpeed + (this.score * this._speedScaleFactor);
-        // Passive score increase
-        this.score += deltaTime * this._scoreScaleFactor * (this.gameSpeed / this.baseSpeed);
+        let naturalSpeed = this.baseSpeed + (this.score * this._speedScaleFactor);
+        this.gameSpeed = this.boostActive ? naturalSpeed * this.boostMultiplier : naturalSpeed;
+
+        // Passive score increase (boosted when speed boost is active)
+        let scoreMultiplier = this.boostActive ? 2 : 1;
+        this.score += deltaTime * this._scoreScaleFactor * (this.gameSpeed / this.baseSpeed) * scoreMultiplier;
 
         this.background.update(deltaTime, this.gameSpeed);
         this.player.update(deltaTime);
@@ -60,7 +84,12 @@ export class Game {
         for (let i = collectibles.length - 1; i >= 0; i--) {
             const col = collectibles[i];
             if (this.rectIntersect(pRect, col.x, col.displayY, col.width, col.height)) {
-                this.score += col.type.value;
+                if (col.type.effect === 'score') {
+                    this.score += col.type.value;
+                } else if (col.type.effect === 'speed') {
+                    this.activateBoost();
+                }
+                if (this.onCollect) this.onCollect();
                 collectibles.splice(i, 1);
             }
         }
@@ -76,7 +105,6 @@ export class Game {
         }
     }
 
-    // Inlined AABB check — avoids object allocation per frame
     rectIntersect(r1, x2, y2, w2, h2) {
         return !(x2 > r1.x + r1.w || 
                  x2 + w2 < r1.x || 
@@ -100,5 +128,18 @@ export class Game {
         this.collectibleManager.draw(ctx);
         this.obstacleManager.draw(ctx);
         this.player.draw(ctx);
+
+        // Draw boost indicator if active
+        if (this.boostActive) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(0, 184, 255, 0.15)';
+            ctx.fillRect(0, 0, this.width, this.height);
+
+            // Boost bar at top
+            let barWidth = (this.boostTimer / this.boostDuration) * this.width;
+            ctx.fillStyle = '#00b8ff';
+            ctx.fillRect(0, 0, barWidth, 4);
+            ctx.restore();
+        }
     }
 }

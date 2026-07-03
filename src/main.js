@@ -1,4 +1,7 @@
 import { Game } from './Game.js';
+import buttonSfxSrc from './assets/button.mp3';
+import moneySfxSrc from './assets/money.mp3';
+import gameOverSfxSrc from './assets/game over.mp3';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -10,6 +13,20 @@ const startBtn = document.getElementById('start-btn');
 const restartBtn = document.getElementById('restart-btn');
 const scoreEl = document.getElementById('score');
 const finalScoreEl = document.getElementById('final-score');
+
+// --- Sound Effects ---
+const buttonSfx = new Audio(buttonSfxSrc);
+const moneySfx = new Audio(moneySfxSrc);
+const gameOverSfx = new Audio(gameOverSfxSrc);
+
+buttonSfx.volume = 0.6;
+moneySfx.volume = 0.5;
+gameOverSfx.volume = 0.7;
+
+function playSound(sound) {
+  sound.currentTime = 0;
+  sound.play().catch(() => {}); // Silently ignore autoplay blocks
+}
 
 // Handle resize
 function resizeCanvas() {
@@ -33,24 +50,28 @@ function gameLoop(timestamp) {
   if (game && game.isRunning) {
     game.update(deltaTime);
     game.draw(ctx);
-    scoreEl.textContent = game.score | 0; // Bitwise floor — faster than Math.floor
+    scoreEl.textContent = game.score | 0;
   } else if (game && game.isGameOver) {
-    game.draw(ctx); // Draw the final frame
+    game.draw(ctx);
   }
 
   animFrameId = requestAnimationFrame(gameLoop);
 }
 
 function startGame() {
+  playSound(buttonSfx);
   startScreen.classList.add('hidden');
   gameOverScreen.classList.add('hidden');
 
-  // Cancel any existing loop before starting fresh
   if (animFrameId) cancelAnimationFrame(animFrameId);
 
   game = new Game(canvas.width, canvas.height);
   
+  // Pass sound references to the game for collectible/game-over events
+  game.onCollect = () => playSound(moneySfx);
+
   game.onGameOver = (finalScore) => {
+    playSound(gameOverSfx);
     finalScoreEl.textContent = finalScore | 0;
     gameOverScreen.classList.remove('hidden');
   };
@@ -62,7 +83,7 @@ function startGame() {
 startBtn.addEventListener('click', startGame);
 restartBtn.addEventListener('click', startGame);
 
-// --- Input Handling (prevent default on space to avoid scroll) ---
+// --- Input Handling ---
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Space') {
     e.preventDefault();
